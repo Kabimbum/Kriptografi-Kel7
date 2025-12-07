@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Crypto Tool</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+
+    body {
+        background: #0d0d0d;
+        color: white;
+        display: flex;
+        justify-content: center;
+        padding: 40px 0;
+    }
+
+    .container {
+        width: 90%;
+        max-width: 700px;
+        background: #111;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 0 25px rgba(0, 150, 255, 0.3);
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 25px;
+        font-size: 28px;
+        font-weight: bold;
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        -webkit-background-clip: text;
+        color: transparent;
+    }
+
+    /* SWITCH */
+    .switch-container {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 30px;
+        background: #1a111a;
+        border-radius: 15px;
+        padding: 5px;
+        position: relative;
+        width: 280px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .switch-option {
+        flex: 1;
+        text-align: center;
+        padding: 10px 0;
+        cursor: pointer;
+        z-index: 2;
+        font-weight: bold;
+    }
+
+    .switch-slider {
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        width: 50%;
+        height: calc(100% - 10px);
+        border-radius: 12px;
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        transition: 0.3s;
+        z-index: 1;
+    }
+
+    .card {
+        background: #151515;
+        padding: 20px;
+        margin-top: 20px;
+        border-radius: 12px;
+        border: 1px solid #222;
+    }
+
+    textarea, select, input {
+        width: 100%;
+        margin-top: 10px;
+        padding: 10px;
+        background: #0d0d0d;
+        border: 1px solid #333;
+        color: white;
+        border-radius: 8px;
+    }
+
+    textarea { height: 120px; resize: none; }
+
+    button {
+        width: 100%;
+        margin-top: 15px;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-size: 15px;
+        color: white;
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.2s;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    /* BLUE LOADING GLOW */
+    .loading-glow {
+        animation: blueGlow 1s infinite alternate;
+    }
+
+    @keyframes blueGlow {
+        from { box-shadow: 0 0 10px #007bff; }
+        to   { box-shadow: 0 0 25px #00c6ff; }
+    }
+
+    .time-label {
+        margin-top: 5px;
+        font-size: 12px;
+        opacity: 0.7;
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Crypto Key Generator</h1>
+
+    <!-- SWITCH -->
+    <div class="switch-container">
+        <div class="switch-slider" id="slider"></div>
+        <div class="switch-option" onclick="selectMode('rsa')" id="btn-rsa">RSA</div>
+        <div class="switch-option" onclick="selectMode('ecc')" id="btn-ecc">ECC</div>
+    </div>
+
+    <!-- RSA KEYGEN -->
+    <div class="card" id="rsa-box">
+        <h2>RSA Key Generator</h2>
+
+        <label>RSA Key Size</label>
+        <select id="rsa-size">
+            {% for size in rsa_sizes %}
+                <option value="{{ size }}">{{ size }}-bit</option>
+            {% endfor %}
+        </select>
+
+        <button onclick="generateRSA()" id="btn-rsa-gen">Generate RSA Keys</button>
+        <div class="time-label" id="time-rsa-gen"></div>
+
+        <label>Private Key</label>
+        <textarea id="rsa-private"></textarea>
+
+        <label>Public Key</label>
+        <textarea id="rsa-public"></textarea>
+    </div>
+
+    <!-- RSA ENCRYPT/DECRYPT -->
+    <div class="card" id="rsa-encdec">
+        <h2>RSA Encrypt</h2>
+
+        <label>Plaintext</label>
+        <textarea id="rsa-pt"></textarea>
+
+        <button onclick="rsaEncrypt()" id="btn-rsa-enc">Encrypt (Public Key)</button>
+        <div class="time-label" id="time-rsa-enc"></div>
+
+        <label>Cipher (Base64)</label>
+        <textarea id="rsa-ct"></textarea>
+
+        <h2>RSA Decrypt</h2>
+
+        <button onclick="rsaDecrypt()" id="btn-rsa-dec">Decrypt (Private Key)</button>
+        <div class="time-label" id="time-rsa-dec"></div>
+
+        <label>Decrypted Text</label>
+        <textarea id="rsa-dt"></textarea>
+    </div>
+
+    <!-- ECC PAIR 1 -->
+    <div class="card" id="ecc-box" style="display:none;">
+        <h2>ECC Key Pair 1 (Sender)</h2>
+
+        <label>ECC Curve</label>
+        <select id="ecc-curve">
+            {% for c in ecc_curves %}
+                <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+        </select>
+
+        <button onclick="generateECC('pair1')" id="btn-ecc-gen1">Generate ECC Pair 1</button>
+        <div class="time-label" id="time-ecc-gen1"></div>
+
+        <label>Private Key</label>
+        <textarea id="ecc-private1"></textarea>
+
+        <label>Public Key</label>
+        <textarea id="ecc-public1"></textarea>
+    </div>
+
+    <!-- ECC PAIR 2 -->
+    <div class="card" id="ecc-box2" style="display:none;">
+        <h2>ECC Key Pair 2 (Receiver)</h2>
+
+        <button onclick="generateECC('pair2')" id="btn-ecc-gen2">Generate ECC Pair 2</button>
+        <div class="time-label" id="time-ecc-gen2"></div>
+
+        <label>Private Key</label>
+        <textarea id="ecc-private2"></textarea>
+
+        <label>Public Key</label>
+        <textarea id="ecc-public2"></textarea>
+    </div>
+
+    <!-- ECC ENCRYPT/DECRYPT -->
+    <div class="card" id="ecc-encdec" style="display:none;">
+        <h2>ECC Encrypt (Pair1 priv → Pair2 pub)</h2>
+
+        <label>Plaintext</label>
+        <textarea id="ecc-pt"></textarea>
+
+        <button onclick="eccEncrypt()" id="btn-ecc-enc">Encrypt</button>
+        <div class="time-label" id="time-ecc-enc"></div>
+
+        <label>Cipher (Base64)</label>
+        <textarea id="ecc-ct"></textarea>
+
+        <h2>ECC Decrypt (Pair2 priv → Pair1 pub)</h2>
+
+        <button onclick="eccDecrypt()" id="btn-ecc-dec">Decrypt</button>
+        <div class="time-label" id="time-ecc-dec"></div>
+
+        <label>Decrypted Text</label>
+        <textarea id="ecc-dt"></textarea>
+    </div>
+
+</div>
+
+<script>
+/* SWITCH */
+function selectMode(mode) {
+    let slider = document.getElementById("slider");
+
+    if (mode === "rsa") {
+        slider.style.left = "5px";
+
+        document.getElementById("rsa-box").style.display = "block";
+        document.getElementById("rsa-encdec").style.display = "block";
+
+        document.getElementById("ecc-box").style.display = "none";
+        document.getElementById("ecc-box2").style.display = "none";
+        document.getElementById("ecc-encdec").style.display = "none";
+
+    } else {
+        slider.style.left = "50%";
+
+        document.getElementById("rsa-box").style.display = "none";
+        document.getElementById("rsa-encdec").style.display = "none";
+
+        document.getElementById("ecc-box").style.display = "block";
+        document.getElementById("ecc-box2").style.display = "block";
+        document.getElementById("ecc-encdec").style.display = "block";
+    }
+}
+
+/* LOADING GLOW */
+function startLoading(btn) { btn.classList.add("loading-glow"); }
+function stopLoading(btn) { btn.classList.remove("loading-glow"); }
+
+/* RSA */
+async function generateRSA() {
+    let btn = document.getElementById("btn-rsa-gen");
+    startLoading(btn);
+
+    const size = document.getElementById("rsa-size").value;
+    const res = await fetch("/rsa/generate", {
+        method: "POST",
+        body: new URLSearchParams({ size })
+    });
+    const data = await res.json();
+
+    stopLoading(btn);
+
+    document.getElementById("rsa-private").value = data.private_pem;
+    document.getElementById("rsa-public").value = data.public_pem;
+    document.getElementById("time-rsa-gen").innerText = "Process Time: " + data.time + " ms";
+}
+
+async function rsaEncrypt() {
+    let btn = document.getElementById("btn-rsa-enc");
+    startLoading(btn);
+
+    const plaintext = document.getElementById("rsa-pt").value;
+    const res = await fetch("/rsa/encrypt", {
+        method: "POST",
+        body: new URLSearchParams({ plaintext })
+    });
+    const data = await res.json();
+
+    stopLoading(btn);
+
+    document.getElementById("rsa-ct").value = data.cipher_b64 || data.error;
+    document.getElementById("time-rsa-enc").innerText = "Process Time: " + data.time + " ms";
+}
+
+async function rsaDecrypt() {
+    let btn = document.getElementById("btn-rsa-dec");
+    startLoading(btn);
+
+    const cipher_b64 = document.getElementById("rsa-ct").value;
+    const res = await fetch("/rsa/decrypt", {
+        method: "POST",
+        body: new URLSearchParams({ cipher_b64 })
+    });
+    const data = await res.json();
+
+    stopLoading(btn);
+
+    document.getElementById("rsa-dt").value = data.plaintext || data.error;
+    document.getElementById("time-rsa-dec").innerText = "Process Time: " + data.time + " ms";
+}
+
+/* ECC */
+async function generateECC(which) {
+
+    let btn = which === "pair1" ? document.getElementById("btn-ecc-gen1")
+                                : document.getElementById("btn-ecc-gen2");
+
+    startLoading(btn);
+
+    const curve = document.getElementById("ecc-curve").value;
+
+    const res = await fetch("/ecc/generate", {
+        method: "POST",
+        body: new URLSearchParams({ curve, which })
+    });
+
+    const data = await res.json();
+    stopLoading(btn);
+
+    if (which === "pair1") {
+        document.getElementById("ecc-private1").value = data.private_pem;
+        document.getElementById("ecc-public1").value = data.public_pem;
+        document.getElementById("time-ecc-gen1").innerText = "Process Time: " + data.time + " ms";
+    } else {
+        document.getElementById("ecc-private2").value = data.private_pem;
+        document.getElementById("ecc-public2").value = data.public_pem;
+        document.getElementById("time-ecc-gen2").innerText = "Process Time: " + data.time + " ms";
+    }
+}
+
+async function eccEncrypt() {
+    let btn = document.getElementById("btn-ecc-enc");
+    startLoading(btn);
+
+    const plaintext = document.getElementById("ecc-pt").value;
+
+    const res = await fetch("/ecc/encrypt", {
+        method: "POST",
+        body: new URLSearchParams({ plaintext })
+    });
+
+    const data = await res.json();
+    stopLoading(btn);
+
+    document.getElementById("ecc-ct").value = data.cipher_b64 || data.error;
+    document.getElementById("time-ecc-enc").innerText = "Process Time: " + data.time + " ms";
+}
+
+async function eccDecrypt() {
+    let btn = document.getElementById("btn-ecc-dec");
+    startLoading(btn);
+
+    const cipher_b64 = document.getElementById("ecc-ct").value;
+
+    const res = await fetch("/ecc/decrypt", {
+        method: "POST",
+        body: new URLSearchParams({ cipher_b64 })
+    });
+
+    const data = await res.json();
+    stopLoading(btn);
+
+    document.getElementById("ecc-dt").value = data.plaintext || data.error;
+    document.getElementById("time-ecc-dec").innerText = "Process Time: " + data.time + " ms";
+}
+</script>
+
+</body>
+</html>
